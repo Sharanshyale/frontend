@@ -21,8 +21,11 @@ import {
   revertNewsByVersionNumber,
 } from "../../service/Article/ArticleService";
 import { getCategories } from "../../service/categories/CategoriesApi";
+import { getDistricts } from "../../service/districts/DistrictsApi";
 import moment from "moment/moment";
 import { uploadFileToAzureStorage } from "../../config/azurestorageservice";
+import PageHeader from "../../components/ui/PageHeader";
+import { FormCard } from "../../components/ui";
 
 const { TextArea } = Input;
 const { Option } = Select;
@@ -39,6 +42,7 @@ function EditArticlesPage() {
   const [imageUrl, setImageUrl] = useState("");
   const [initialValues, setInitialValues] = useState(null);
   const [categories, setCategories] = useState([]);
+  const [districts, setDistricts] = useState([]);
   const [fetching, setFetching] = useState(true);
   const [versionHistory, setVersionHistory] = useState([]);
   const [previousVersion, setPreviousVersion] = useState(null);
@@ -70,10 +74,18 @@ function EditArticlesPage() {
             // 👇 include these so radios are pre-selected
             magazineType: data.magazineType || undefined, // "magazine" | "magazine2"
             newsType: data.newsType || undefined,         // "statenews" | "districtnews" | "specialnews" | "articles"
+            district: data.district 
+              ? (typeof data.district === 'object' && data.district?.$oid 
+                  ? data.district.$oid 
+                  : data.district)
+              : undefined,         // district ID (will be set from district_slug if needed)
+            source: data.source || undefined,
+            district_slug: data.district_slug || undefined, // Store district_slug for later matching
           };
 
           setInitialValues(formattedValues);
           setImageUrl(data.newsImage || "");
+          // Set form values - district will be set again when districts load
           form.setFieldsValue(formattedValues);
         } else {
           message.error("Failed to fetch article details.");
@@ -133,6 +145,52 @@ function EditArticlesPage() {
   //   fetchCategories();
   // }, []);
 
+  // Fetch districts
+  useEffect(() => {
+    const fetchDistricts = async () => {
+      try {
+        const response = await getDistricts();
+        if (response?.success && response?.data?.districts && Array.isArray(response.data.districts)) {
+          setDistricts(response.data.districts);
+        } else {
+          message.error("Failed to load districts.");
+        }
+      } catch (error) {
+        message.error("Error fetching districts.");
+      }
+    };
+
+    fetchDistricts();
+  }, []);
+
+  // Re-set district value when districts are loaded (if article data is already loaded)
+  useEffect(() => {
+    if (districts.length > 0 && initialValues) {
+      let districtValue = initialValues.district;
+      
+      // If district ID is not set but district_slug exists, find district by slug
+      if (!districtValue && initialValues.district_slug) {
+        const districtBySlug = districts.find((d) => d.district_slug === initialValues.district_slug);
+        if (districtBySlug) {
+          districtValue = typeof districtBySlug._id === 'object' && districtBySlug._id?.$oid 
+            ? districtBySlug._id.$oid 
+            : districtBySlug._id;
+        }
+      }
+      
+      // Verify the district exists in the districts list and set it
+      if (districtValue) {
+        const districtExists = districts.some((d) => {
+          const dId = typeof d._id === 'object' && d._id?.$oid ? d._id.$oid : d._id;
+          return dId === districtValue;
+        });
+        if (districtExists) {
+          form.setFieldsValue({ district: districtValue });
+        }
+      }
+    }
+  }, [districts, initialValues, form]);
+
   // Submit form
   const handleFormSubmit = async (values) => {
     setLoading(true);
@@ -162,6 +220,19 @@ function EditArticlesPage() {
         // 👇 make sure these are sent to match your schema
         magazineType: values.magazineType, // "magazine" | "magazine2"
         newsType: values.newsType,         // "statenews" | "districtnews" | "specialnews" | "articles"
+        district: values.district,         // district ID
+        district_slug: (() => {
+          // Get district_slug from selected district
+          if (values.district) {
+            const selectedDistrict = districts.find((d) => {
+              const districtId = typeof d._id === 'object' && d._id?.$oid ? d._id.$oid : d._id;
+              return districtId === values.district;
+            });
+            return selectedDistrict?.district_slug || "";
+          }
+          return "";
+        })(),
+        source: values.source || "",        // source
       };
 
       const response = await updateArticle(articleId, payload);
@@ -239,15 +310,21 @@ function EditArticlesPage() {
   }
 
   return (
-    <div
-      style={{
-        maxWidth: "80vw",
-        margin: "auto",
-        padding: "20px",
-        display: "flex",
-        gap: "20px",
-      }}
-    >
+    <div>
+      <PageHeader
+        title="Edit Article"
+        breadcrumbs={[
+          { title: "Articles", path: "/manage-articles" },
+          { title: "Edit Article" },
+        ]}
+      />
+      <FormCard>
+      <div
+        style={{
+          display: "flex",
+          gap: "20px",
+        }}
+      >
       {/* LEFT - Image Upload */}
       <Card title="Article Image" style={{ width: "40%" }}>
         <Upload customRequest={handleUpload} showUploadList={false} accept="image/*">
@@ -377,6 +454,31 @@ function EditArticlesPage() {
             <DatePicker style={{ width: "100%" }} />
           </Form.Item>
 
+          <Form.Item
+            label="District"
+            name="district"
+          >
+            <Select placeholder="Select district">
+              {districts.map((district) => {
+                const districtId = typeof district._id === 'object' && district._id?.$oid 
+                  ? district._id.$oid 
+                  : district._id;
+                return (
+                  <Option key={districtId} value={districtId}>
+                    {district.district_name}
+                  </Option>
+                );
+              })}
+            </Select>
+          </Form.Item>
+
+          <Form.Item
+            label="Source"
+            name="source"
+          >
+            <Input placeholder="Enter article source" />
+          </Form.Item>
+
           {/* 👇 NEW: Magazine Type (radio) */}
           <Form.Item
             label="Magazine Type"
@@ -412,6 +514,8 @@ function EditArticlesPage() {
           </Button>
         </Form>
       </Card>
+      </div>
+      </FormCard>
     </div>
   );
 }

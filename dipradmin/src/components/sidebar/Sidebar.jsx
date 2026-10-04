@@ -1,158 +1,39 @@
-// import React from "react";
-// import { Menu, Button } from "antd";
-// import { useNavigate } from "react-router-dom";
-// import logoimage from "../../assets/Logo.png";
-// import {
-//   HomeOutlined,
-//   UsergroupDeleteOutlined,
-//   FileOutlined,
-//   BookOutlined,
-//   VideoCameraOutlined,
-//   VideoCameraAddOutlined,
-// } from "@ant-design/icons";
-// import Cookies from "js-cookie";
-
-// const Sidebar = () => {
-//   const navigate = useNavigate();
-
-//   // Retrieve the user's role from cookies
-//   const role = Cookies.get("role");
-//   console.log("Role:", role);
-
-//   const handleLogout = () => {
-//     Cookies.remove("role");
-//     navigate("/login");
-//   };
-
-//   return (
-//     <>
-//       {/* Logo Section */}
-//       <div className="logo">
-//         <img
-//           src={logoimage}
-//           alt="Logo"
-//           style={{
-//             marginTop: "20px",
-//             marginBottom: "20px",
-//             marginLeft: "70px",
-//             width: "100%",
-//             maxWidth: "100px", // Controls max size of logo
-//             height: "auto",
-//           }}
-//         />
-//       </div>
-
-//       <Menu
-//         mode="inline"
-//         defaultSelectedKeys={["1"]}
-//         style={{ height: "100%", borderRight: 0, paddingTop: "70px" }}
-//         onClick={({ key }) => navigate(key)}
-//       >
-//         {role === "user" && (
-//           <Menu.Item key="/dashboard" icon={<HomeOutlined />}>
-//             Dashboard
-//           </Menu.Item>
-//         )}
-//         {/* Users - Visible only to admin */}
-//         {role === "user" && (
-//           <Menu.Item key="/manage-users" icon={<UsergroupDeleteOutlined />}>
-//             Users
-//           </Menu.Item>
-//         )}
-//         {/* Articles - Visible to admin and content roles */}
-//         {(role === "admin" || role === "content") && (
-//           <Menu.Item key="/manage-articles" icon={<FileOutlined />}>
-//             Articles
-//           </Menu.Item>
-//         )}
-//         {/* Magazines - Visible only to admin */}
-//         {(role === "admin" || role === "content") && (
-//           <Menu.Item key="/manage-magazines1" icon={<BookOutlined />}>
-//             March of karnataka
-//           </Menu.Item>
-//         )}{" "}
-//         {(role === "admin" || role === "content") && (
-//           <Menu.Item key="/manage-magazines2" icon={<BookOutlined />}>
-//             Varthe janapada
-//           </Menu.Item>
-//         )}{" "}
-//         {/* {(role === "admin" || role === "content") && (
-//           <Menu.Item key="/manage-category" icon={<BookOutlined />}>
-//             Category
-//           </Menu.Item>
-//         )} */}
-//         {(role === "admin" || role === "content") && (
-//           <Menu.Item key="/manage-banners" icon={<BookOutlined />}>
-//             Banners
-//           </Menu.Item>
-//         )}
-//         {(role === "admin" || role === "content") && (
-//           <Menu.Item key="/manage-shortvideos" icon={<VideoCameraOutlined />}>
-//             Short Videos
-//           </Menu.Item>
-//         )}
-//         {(role === "admin" || role === "content") && (
-//           <Menu.Item key="/manage-longvideo" icon={<VideoCameraAddOutlined />}>
-//             Long Videos
-//           </Menu.Item>
-//         )}{" "}
-//         {(role === "admin" || role === "content") && (
-//           <Menu.Item
-//             key="/manage-notifications"
-//             icon={<VideoCameraAddOutlined />}
-//           >
-//             Notifications
-//           </Menu.Item>
-//         )}
-//         {role === "admin" || role === "moderator" ? (
-//           <Menu.Item key="/manage-moderation" icon={<VideoCameraAddOutlined />}>
-//             Moderation
-//           </Menu.Item>
-//         ) : null}
-//         {/* Logout Button */}
-//         <Menu.Item key="login">
-//           <Button
-//             type="primary"
-//             style={{
-//               width: "100%",
-//               marginTop: "0px",
-//               backgroundColor: "#ff4d4f",
-//               borderColor: "#ff4d4f",
-//             }}
-//             onClick={handleLogout}
-//           >
-//             Logout
-//           </Button>
-//         </Menu.Item>
-//       </Menu>
-//     </>
-//   );
-// };
-
-import React from "react";
-import { Menu, Button, Modal } from "antd";
+import React, { useMemo } from "react";
+import { Menu, Button, Modal, Typography } from "antd";
 import { useNavigate, useLocation } from "react-router-dom";
-import logoimage from "../../assets/Logo.png";
 import {
-  HomeOutlined,
-  UsergroupDeleteOutlined,
-  FileOutlined,
-  BookOutlined,
-  VideoCameraOutlined,
-  VideoCameraAddOutlined,
-  CommentOutlined
-} from "@ant-design/icons";
-// import { GiNewspaper } from "react-icons/gi";
-import { FaPhotoVideo } from "react-icons/fa";
-import { RiVideoOnLine } from "react-icons/ri";
-import { RiVideoOnFill } from "react-icons/ri";
-import { MdPages } from "react-icons/md";
-import { FaRegNewspaper } from "react-icons/fa";
-import { MdOutlineWebStories } from "react-icons/md";
-import { TbCategoryFilled } from "react-icons/tb";
-import { FaRegComments  } from "react-icons/fa";
-import { MdOutlineEditNotifications } from "react-icons/md";
-const Sidebar = () => {
+  LayoutDashboard,
+  Users,
+  Newspaper,
+  BookOpen,
+  Clapperboard,
+  Film,
+  Images,
+  Globe,
+  Bell,
+  Handshake,
+  Tv,
+  FolderOpen,
+  MapPin,
+  MessagesSquare,
+  Settings,
+  LogOut,
+} from "lucide-react";
+import {
+  SidebarRoot,
+  BrandBlock,
+  BrandMark,
+  BrandTextWrap,
+  MenuScroll,
+  LogoutBar,
+} from "./Sidebar.Styles";
+import logoimage from "../../assets/Logo.png";
+
+const { Text } = Typography;
+
+const icon = (Icon) => <Icon size={18} strokeWidth={1.85} className="lucide" />;
+
+const Sidebar = ({ onNavigate }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const currentPath = location.pathname;
@@ -178,113 +59,153 @@ const Sidebar = () => {
     });
   };
 
+  const go = (key) => {
+    navigate(key);
+    onNavigate?.();
+  };
+
+  const menuItems = useMemo(() => {
+    const items = [];
+
+    if (isAdminOrModerator) {
+      items.push(
+        { key: "/dashboard", icon: icon(LayoutDashboard), label: "Dashboard" },
+        { key: "/manage-users", icon: icon(Users), label: "Users" }
+      );
+    }
+
+    if (canViewContent) {
+      items.push(
+        { key: "/manage-articles", icon: icon(Newspaper), label: "Articles" },
+        {
+          key: "/karnataka-public-news",
+          icon: icon(Newspaper),
+          label: "Inshorts District",
+        },
+        {
+          key: "/karnataka-state-news",
+          icon: icon(Newspaper),
+          label: "Inshorts State",
+        },
+        {
+          key: "/manage-varthajanapada",
+          icon: icon(BookOpen),
+          label: "Vartha Janapada",
+        },
+        {
+          key: "/manage-marchofkarnataka",
+          icon: icon(BookOpen),
+          label: "March of Karnataka",
+        },
+        {
+          key: "/manage-shortvideos",
+          icon: icon(Clapperboard),
+          label: "Short Videos",
+        },
+        {
+          key: "/manage-longvideo",
+          icon: icon(Film),
+          label: "Long Videos",
+        },
+        { key: "/manage-photos", icon: icon(Images), label: "Photos" },
+        { key: "/website-pages", icon: icon(Globe), label: "Websites" },
+        {
+          key: "/latestnotification",
+          icon: icon(Bell),
+          label: "Latest Notification",
+        },
+        {
+          key: "/ServiceNotification",
+          icon: icon(Handshake),
+          label: "Our Services",
+        },
+        { key: "/live-tv", icon: icon(Tv), label: "Live TV" }
+      );
+    }
+
+    if (isAdminOrModerator) {
+      items.push(
+        {
+          key: "/video-categories",
+          icon: icon(FolderOpen),
+          label: "Video Categories",
+        },
+        {
+          key: "/photo-categories",
+          icon: icon(FolderOpen),
+          label: "Photo Categories",
+        },
+        { key: "/districts", icon: icon(MapPin), label: "Districts" },
+        {
+          key: "/manage-moderation",
+          icon: icon(MessagesSquare),
+          label: "Comments",
+        },
+        {
+          key: "settings",
+          icon: icon(Settings),
+          label: "Settings",
+          children: [
+            {
+              key: "/settings/karnataka-dipr-integration",
+              label: "Inshorts Integration",
+            },
+          ],
+        }
+      );
+    }
+
+    return items;
+  }, [canViewContent, isAdminOrModerator]);
+
+  const flatKeys = (items) =>
+    items.flatMap((item) =>
+      item.children?.length ? flatKeys(item.children) : [item.key]
+    );
+
+  const allKeys = flatKeys(menuItems);
+  const selectedKey =
+    allKeys.find((key) => currentPath === key) ||
+    allKeys.find((key) => currentPath.startsWith(`${key}/`)) ||
+    currentPath;
+
   return (
-    <>
-      {/* Logo Section */}
-      <div className="logo">
-        <img
-          src={logoimage}
-          alt="Logo"
-          style={{
-            marginTop: "20px",
-            marginBottom: "20px",
-            marginLeft: "70px",
-            width: "100%",
-            maxWidth: "100px",
-            height: "auto",
-          }}
+    <SidebarRoot>
+      <BrandBlock>
+        <BrandMark>
+          <img src={logoimage} alt="Vartha Admin logo" />
+        </BrandMark>
+        <BrandTextWrap>
+          <Text strong className="brand-title">
+            Vartha Admin
+          </Text>
+          <Text type="secondary" className="brand-sub">
+            DIPR · Government of Karnataka
+          </Text>
+        </BrandTextWrap>
+      </BrandBlock>
+
+      <MenuScroll>
+        <Menu
+          mode="inline"
+          selectedKeys={[selectedKey]}
+          items={menuItems}
+          onClick={({ key }) => go(key)}
         />
-      </div>
+      </MenuScroll>
 
-      <Menu
-        mode="inline"
-        selectedKeys={[currentPath]}
-        style={{ height: "100%", borderRight: 0, paddingTop: "70px" }}
-        onClick={({ key }) => {
-          if (key !== "login") navigate(key);
-        }}
-      >
-        {isAdminOrModerator && (
-          <Menu.Item key="/dashboard" icon={<HomeOutlined />}>
-            Dashboard
-          </Menu.Item>
-        )}
-
-        {isAdminOrModerator && (
-          <Menu.Item key="/manage-users" icon={<UsergroupDeleteOutlined />}>
-            Users
-          </Menu.Item>
-        )}
-
-        {canViewContent && (
-          <>
-            <Menu.Item key="/manage-articles" icon={<FaRegNewspaper />}>
-              Articles
-            </Menu.Item>
-            <Menu.Item key="/manage-varthajanapada" icon={<BookOutlined />}>
-              Vartha Janapada
-            </Menu.Item>
-            <Menu.Item key="/manage-marchofkarnataka" icon={<BookOutlined />}>
-              March of Karnataka
-            </Menu.Item>
-            {/* <Menu.Item key="/manage-banners" icon={<MdPages />}>
-              Banners
-            </Menu.Item> */}
-            <Menu.Item key="/manage-shortvideos" icon={<RiVideoOnLine />}>
-              Short Videos
-            </Menu.Item>
-            <Menu.Item
-              key="/manage-longvideo"
-              icon={<RiVideoOnFill />}
-            >
-              Long Videos
-            </Menu.Item>
-            <Menu.Item key="/manage-photos" icon={<FaPhotoVideo />}>
-              Photos
-            </Menu.Item>
-            
-            <Menu.Item key="/website-pages" icon={<MdOutlineWebStories />}>
-              Websites
-            </Menu.Item>
-
-            {/* <Menu.Item key="/category" icon={<TbCategoryFilled />}>
-              Category
-            </Menu.Item> */}
-            <Menu.Item key="/latestnotification" icon={<MdOutlineEditNotifications />}>
-              Latest Notification
-            </Menu.Item>
-
-            <Menu.Item key="/ServiceNotification" icon={<CommentOutlined />}>
-              ServiceNotification
-            </Menu.Item>
-
-            {/* <Menu.Item key="/manage-notifications" icon={<VideoCameraAddOutlined />}>
-              Notifications
-            </Menu.Item> */}
-          </>
-        )}
-
-        {isAdminOrModerator && (
-          <Menu.Item key="/manage-moderation" icon={<FaRegComments  />}>
-            Comments
-          </Menu.Item>
-        )}
-
-        <Menu.Item key="login">
-          <Button
-            type="primary"
-            style={{
-              width: "100%",
-              backgroundColor: "#ff4d4f",
-              borderColor: "#ff4d4f",
-            }}
-            onClick={handleLogout}
-          >
-            Logout
-          </Button>
-        </Menu.Item>
-      </Menu>
-    </>
+      <LogoutBar>
+        <Button
+          danger
+          block
+          icon={<LogOut size={16} />}
+          onClick={handleLogout}
+          size="large"
+        >
+          Logout
+        </Button>
+      </LogoutBar>
+    </SidebarRoot>
   );
 };
 

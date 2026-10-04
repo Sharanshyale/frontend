@@ -1,34 +1,25 @@
 import React, { useEffect, useState } from "react";
 import {
-  Table,
-  Button,
   Popconfirm,
   message,
   Space,
   Image,
   Modal,
-  Input,
-  Tag,
   Tooltip,
   Descriptions,
-  Typography,
 } from "antd";
-import {
-  EyeOutlined,
-  DeleteOutlined,
-  SearchOutlined,
-  CheckOutlined,
-  EditOutlined,
-} from "@ant-design/icons";
+import { Eye, Pencil, Trash2, Check } from "lucide-react";
 import {
   getShortVideos,
   deleteById,
   approveVideo,
   getLongVideoHistoryById,
 } from "../../service/LongVideo/LongVideoService";
-import { data, useNavigate } from "react-router-dom";
-
-const { Title, Text } = Typography;
+import { useNavigate } from "react-router-dom";
+import DataTableShell from "../ui/DataTableShell";
+import SearchBar from "../ui/SearchBar";
+import StatusBadge from "../ui/StatusBadge";
+import { IconActionBtn } from "../ui/ui.styles";
 
 function LongVideoTable() {
   const [videos, setVideos] = useState([]);
@@ -124,11 +115,11 @@ const fetchVideos = async () => {
     setSelectedVideo(null);
   };
 
-  const handleSearchChange = (e) => {
-    const value = e.target.value.toLowerCase();
+  const handleSearchChange = (value) => {
     setSearchText(value);
+    const q = (value || "").toLowerCase();
     const filtered = videos.filter((v) =>
-      v.title?.toLowerCase().includes(value)
+      v.title?.toLowerCase().includes(q)
     );
     setFilteredVideos(filtered);
   };
@@ -165,24 +156,38 @@ const fetchVideos = async () => {
       title: "Thumbnail",
       dataIndex: "thumbnail",
       key: "thumbnail",
-      render: (thumb) => <Image width={100} src={thumb} />,
+      width: 120,
+      render: (thumb) => (
+        <Image
+          width={88}
+          height={56}
+          src={thumb}
+          style={{ objectFit: "cover", borderRadius: 6 }}
+        />
+      ),
     },
     {
       title: "Title",
       dataIndex: "title",
       key: "title",
+      width: 200,
+      ellipsis: true,
       render: (text) => text || "No title",
     },
     {
       title: "Description",
       dataIndex: "description",
       key: "description",
+      width: 240,
+      ellipsis: true,
       render: (text) => text || "No description",
     },
     {
       title: "Magazine types",
       dataIndex: "magazineType",
       key: "magazineType",
+      width: 150,
+      ellipsis: true,
       render: (text) => {
         if (text === "magazine") {
           return "Vartha janapada";
@@ -196,6 +201,8 @@ const fetchVideos = async () => {
       title: "News type",
       dataIndex: "newsType",
       key: "newsType",
+      width: 130,
+      ellipsis: true,
       render: (text) => {
         if (text === "specialnews") {
           return "Special news";
@@ -207,68 +214,60 @@ const fetchVideos = async () => {
         return text || "N/A";
       },
     },
-    // {
-    //   title: "Total Likes",
-    //   dataIndex: "total_Likes",
-    //   key: "total_Likes",
-    //   render: (text) => text || 0,
-    // },
-    // {
-    //   title: "Total Views",
-    //   dataIndex: "Total_views",
-    //   key: "Total_views",
-    //   render: (text) => text || 0,
-    // },
     {
       title: "Created By",
       dataIndex: "createdBy",
       key: "createdBy",
+      width: 140,
+      ellipsis: true,
       render: (_, record) => record.createdBy?.displayName || "N/A",
     },
     {
       title: "Status",
       dataIndex: "status",
       key: "status",
+      width: 120,
       render: (status, record) => (
-        <Tag
-          color={status === "approved" ? "green" : "orange"}
+        <div
+          onClick={() => handleStatusClick(record)}
           style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
             cursor:
               userRole === "admin" && status === "pending"
                 ? "pointer"
                 : "default",
           }}
-          onClick={() => handleStatusClick(record)}
         >
-          {status.toUpperCase()}
-          {userRole === "admin" && status === "pending" && (
-            <CheckOutlined style={{ marginLeft: 5 }} />
-          )}
-        </Tag>
+          <StatusBadge status={status} />
+          {userRole === "admin" && status === "pending" && <Check size={14} />}
+        </div>
       ),
     },
     {
       title: "Actions",
       key: "actions",
+      width: 140,
+      fixed: "right",
       render: (_, record) => (
-        <Space>
-          <Button
-            type="default"
-            icon={<EyeOutlined />}
+        <Space size={4}>
+          <IconActionBtn
+            type="button"
+            title="View"
             onClick={() => handleViewDetails(record)}
-            style={{ marginRight: 8 }}
           >
-            View
-          </Button>
-
+            <Eye size={16} />
+          </IconActionBtn>
           <Tooltip title="Edit">
-            <Button
-              type="default"
-              icon={<EditOutlined />}
+            <IconActionBtn
+              type="button"
+              title="Edit"
               onClick={() => handleEdit(record._id)}
-            />
+            >
+              <Pencil size={16} />
+            </IconActionBtn>
           </Tooltip>
-
           {(userRole === "admin" ||
             (userRole === "moderator" &&
               record.createdBy?._id === localStorage.getItem("userId"))) && (
@@ -278,7 +277,9 @@ const fetchVideos = async () => {
               okText="Yes"
               cancelText="No"
             >
-              <Button danger icon={<DeleteOutlined />} />
+              <IconActionBtn type="button" title="Delete" $danger>
+                <Trash2 size={16} />
+              </IconActionBtn>
             </Popconfirm>
           )}
         </Space>
@@ -287,30 +288,23 @@ const fetchVideos = async () => {
   ];
 
   return (
-    <div>
-      <div
-        style={{
-          marginBottom: 16,
-          display: "flex",
-          justifyContent: "flex-end",
-        }}
-      >
-        <Input
-          placeholder="Search by Title"
-          value={searchText}
-          onChange={handleSearchChange}
-          prefix={<SearchOutlined />}
-          allowClear
-          style={{ width: 250 }}
-        />
-      </div>
-
-      <Table
+    <div style={{ width: "100%", maxWidth: "100%", minWidth: 0 }}>
+      <DataTableShell
+        toolbar={
+          <SearchBar
+            placeholder="Search by Title"
+            value={searchText}
+            onChange={handleSearchChange}
+            style={{ marginLeft: "auto" }}
+          />
+        }
         columns={columns}
         dataSource={filteredVideos}
         loading={loading}
         rowKey="_id"
         pagination={{ pageSize: 10 }}
+        scroll={{ x: 1200 }}
+        emptyTitle="No long videos found"
       />
 
       {/* Video Details Modal - Updated to match ShortVideosTable design */}
@@ -371,13 +365,7 @@ const fetchVideos = async () => {
                 {selectedVideo.Total_views || 0}
               </Descriptions.Item> */}
               <Descriptions.Item label="Status">
-                <Tag
-                  color={
-                    selectedVideo.status === "approved" ? "green" : "orange"
-                  }
-                >
-                  {selectedVideo.status.toUpperCase()}
-                </Tag>
+                <StatusBadge status={selectedVideo.status} />
               </Descriptions.Item>
               <Descriptions.Item label="Created By">
                 {selectedVideo.createdBy?.displayName || "N/A"}
@@ -450,11 +438,7 @@ const fetchVideos = async () => {
               {selectedVideo.total_Likes || 0}
             </Descriptions.Item> */}
             <Descriptions.Item label="Status">
-              <Tag
-                color={selectedVideo.status === "approved" ? "green" : "orange"}
-              >
-                {selectedVideo.status.toUpperCase()}
-              </Tag>
+              <StatusBadge status={selectedVideo.status} />
             </Descriptions.Item>
             <Descriptions.Item label="Thumbnail">
               <Image

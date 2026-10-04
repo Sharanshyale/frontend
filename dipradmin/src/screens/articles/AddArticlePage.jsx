@@ -16,6 +16,9 @@ import { createArticle } from "../../service/Article/ArticleService";
 import { useNavigate } from "react-router-dom";
 import { uploadFileToAzureStorage } from "../../config/azurestorageservice";
 import { getCategories } from "../../service/categories/CategoriesApi";
+import { getDistricts } from "../../service/districts/DistrictsApi";
+import PageHeader from "../../components/ui/PageHeader";
+import { FormCard } from "../../components/ui";
 
 const { TextArea } = Input;
 const { Option } = Select;
@@ -27,6 +30,7 @@ function AddArticlePage() {
   const [imageUploading, setImageUploading] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
   const [categories, setCategories] = useState([]);
+  const [districts, setDistricts] = useState([]);
 
   useEffect(() => {
     (async () => {
@@ -45,6 +49,21 @@ function AddArticlePage() {
     })();
   }, []);
 
+  useEffect(() => {
+    (async () => {
+      try {
+        const response = await getDistricts();
+        if (response?.success && response?.data?.districts && Array.isArray(response.data.districts)) {
+          setDistricts(response.data.districts);
+        } else {
+          message.error("Failed to load districts.");
+        }
+      } catch {
+        message.error("Error fetching districts.");
+      }
+    })();
+  }, []);
+
   const handleFormSubmit = async (values) => {
     setLoading(true);
     try {
@@ -59,6 +78,16 @@ function AddArticlePage() {
         return;
       }
 
+      // Get district_slug from selected district
+      let district_slug = "";
+      if (values.district) {
+        const selectedDistrict = districts.find((d) => {
+          const districtId = typeof d._id === 'object' && d._id?.$oid ? d._id.$oid : d._id;
+          return districtId === values.district;
+        });
+        district_slug = selectedDistrict?.district_slug || "";
+      }
+
       const payload = {
         title: values.title,
         description: values.description,
@@ -68,6 +97,9 @@ function AddArticlePage() {
         category: values.category,      
         magazineType: values.magazineType,  // "magazine" | "magazine2"
         newsType: values.newsType,          // "statenews" | "districtnews" | "specialnews" | "articles"
+        district: values.district,          // district ID
+        district_slug: district_slug,      // district slug (from selected district)
+        source: values.source || "",        // source
       };
 
       const response = await createArticle(payload);
@@ -121,12 +153,16 @@ function AddArticlePage() {
 
   return (
     <div>
-      <h1>Add New Article</h1>
+      <PageHeader
+        title="Add New Article"
+        breadcrumbs={[
+          { title: "Articles", path: "/manage-articles" },
+          { title: "Add Article" },
+        ]}
+      />
+      <FormCard>
       <div
         style={{
-          maxWidth: "80vw",
-          margin: "auto",
-          padding: "20px",
           display: "flex",
           gap: "20px",
         }}
@@ -203,6 +239,31 @@ function AddArticlePage() {
             </Form.Item>
 
             <Form.Item
+              label="District"
+              name="district"
+            >
+              <Select placeholder="Select district">
+                {districts.map((district) => {
+                  const districtId = typeof district._id === 'object' && district._id?.$oid 
+                    ? district._id.$oid 
+                    : district._id;
+                  return (
+                    <Option key={districtId} value={districtId}>
+                      {district.district_name}
+                    </Option>
+                  );
+                })}
+              </Select>
+            </Form.Item>
+
+            <Form.Item
+              label="Source"
+              name="source"
+            >
+              <Input placeholder="Enter article source" />
+            </Form.Item>
+
+            <Form.Item
               label="Magazine Type"
               name="magazineType"
               rules={[
@@ -244,6 +305,7 @@ function AddArticlePage() {
           </Form>
         </Card>
       </div>
+      </FormCard>
     </div>
   );
 }

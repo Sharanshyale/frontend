@@ -1,11 +1,15 @@
-import React, { useState } from "react";
-import { Button, Card, Upload, message, Input, Form, Typography } from "antd";
+import React, { useState, useEffect } from "react";
+import { Button, Upload, message, Input, Form, Typography, Select } from "antd";
 import { UploadOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { uploadFileToAzureStorage } from "../../config/azurestorageservice";
 import { createPhotos } from "../../service/Photos/photosService";
+import { getPhotoCategories } from "../../service/photoCategory/PhotoCategoryApi";
+import PageHeader from "../../components/ui/PageHeader";
+import { FormCard } from "../../components/ui";
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
+const { Option } = Select;
 
 function AddPhotos() {
   const [form] = Form.useForm();
@@ -14,6 +18,25 @@ function AddPhotos() {
   const [imageUrl, setImageUrl] = useState("");
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [photoCategories, setPhotoCategories] = useState([]);
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await getPhotoCategories();
+        if (response?.success && response?.data?.photo_categories && Array.isArray(response.data.photo_categories)) {
+          setPhotoCategories(response.data.photo_categories);
+        } else {
+          message.error("Failed to load photo categories.");
+        }
+      } catch (error) {
+        console.error("Error fetching photo categories:", error);
+        message.error("Error fetching photo categories.");
+      }
+    };
+
+    fetchCategories();
+  }, []);
 
   const handleUpload = async ({ file }) => {
     if (!file.type?.startsWith("image/")) {
@@ -50,7 +73,11 @@ function AddPhotos() {
     }
     setSaving(true);
     try {
-      const payload = { photoImage: imageUrl, title: values.title };
+      const payload = { 
+        photoImage: imageUrl, 
+        title: values.title,
+        category: values.category // photo category ID
+      };
       const response = await createPhotos(payload);
 
       if (response?.success) {
@@ -74,23 +101,15 @@ function AddPhotos() {
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "#f6f7f9",
-        padding: 24,
-      }}
-    >
-      <Card
-        style={{ width: 520, boxShadow: "0 8px 24px rgba(0,0,0,0.06)" }}
-        bodyStyle={{ padding: 24 }}
-      >
-        <Title level={4} style={{ marginBottom: 4 }}>
-          Add New Photo
-        </Title>
+    <div>
+      <PageHeader
+        title="Add New Photo"
+        breadcrumbs={[
+          { title: "Photos", path: "/manage-photos" },
+          { title: "Add Photo" },
+        ]}
+      />
+      <FormCard style={{ maxWidth: 520 }}>
         <Text type="secondary">Upload a photo and give it a title.</Text>
 
         <Form
@@ -108,6 +127,24 @@ function AddPhotos() {
             ]}
           >
             <Input placeholder="Enter a title for this photo" />
+          </Form.Item>
+
+          <Form.Item
+            label="Photo Category"
+            name="category"
+          >
+            <Select placeholder="Select photo category">
+              {photoCategories.map((category) => {
+                const categoryId = typeof category._id === 'object' && category._id?.$oid 
+                  ? category._id.$oid 
+                  : category._id;
+                return (
+                  <Option key={categoryId} value={categoryId}>
+                    {category.category_name}
+                  </Option>
+                );
+              })}
+            </Select>
           </Form.Item>
 
           {/* Preview Box */}
@@ -168,7 +205,7 @@ function AddPhotos() {
             </Button>
           </div>
         </Form>
-      </Card>
+      </FormCard>
     </div>
   );
 }

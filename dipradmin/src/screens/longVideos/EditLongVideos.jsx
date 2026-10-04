@@ -19,7 +19,10 @@ import {
   getLongVideoHistoryById,
 } from "../../service/LongVideo/LongVideoService";
 import { getCategories } from "../../service/categories/CategoriesApi";
+import { getVideoCategories } from "../../service/videoCategory/VideoCategoryApi";
 import { uploadFileToAzureStorage } from "../../config/azurestorageservice"; // ✅ Azure uploader
+import PageHeader from "../../components/ui/PageHeader";
+import { FormCard } from "../../components/ui";
 
 const { TextArea } = Input;
 const { Option } = Select;
@@ -44,9 +47,11 @@ function EditLongVideos() {
   const [previousVersion, setPreviousVersion] = useState(null);
   const [magazineType, setMagazineType] = useState(null);
   const [newsType, setNewsType] = useState(null);
+  const [videoCategories, setVideoCategories] = useState([]);
 
   useEffect(() => {
     fetchVideoData();
+    fetchVideoCategories();
   }, []);
 
   useEffect(() => {
@@ -74,6 +79,20 @@ function EditLongVideos() {
     }
   };
 
+  const fetchVideoCategories = async () => {
+    try {
+      const response = await getVideoCategories();
+      if (response?.success && response?.data?.video_categories && Array.isArray(response.data.video_categories)) {
+        setVideoCategories(response.data.video_categories);
+      } else {
+        message.error("Failed to load video categories.");
+      }
+    } catch (error) {
+      console.error("Error fetching video categories:", error);
+      message.error("Error fetching video categories.");
+    }
+  };
+
   const fetchCategories = async () => {
     try {
       const response = await getCategories();
@@ -89,7 +108,15 @@ function EditLongVideos() {
           video_url,
           magazineType,
           newsType,
+          videoCategory,
         } = fetchedVideoData || {};
+
+        // Extract videoCategory ID if it's an object
+        const videoCategoryId = videoCategory 
+          ? (typeof videoCategory === 'object' && videoCategory?.$oid 
+              ? videoCategory.$oid 
+              : videoCategory)
+          : undefined;
 
         form.setFieldsValue({
           title,
@@ -98,6 +125,7 @@ function EditLongVideos() {
           topics: Topics,
           magazineType,
           newsType,
+          videoCategory: videoCategoryId,
         });
 
         setImageUrl(thumbnail || "");
@@ -193,14 +221,18 @@ function EditLongVideos() {
 
     setLoading(true);
     try {
+      // Use video category ID as the category field
+      const categoryValue = values.videoCategory || "";
+      
       const payload = {
-        ...values,
+        title: values.title,
+        description: values.description,
         video_url: videoUrl,
         thumbnail: imageUrl,
-        category: selectedCategory,
-        topics: selectedTopic,
-        magazineType,
-        newsType,
+        category: categoryValue, // Use video category ID
+        Topics: selectedTopic || values.topics || fetchedVideoData?.Topics || "",
+        magazineType: magazineType || values.magazineType,
+        newsType: newsType || values.newsType,
       };
 
       const res = await updateLongVideoById(videoId, payload);
@@ -238,15 +270,17 @@ function EditLongVideos() {
 
   return (
     <div>
-      <div>
-        <h1>Edit Long Video</h1>
-      </div>
+      <PageHeader
+        title="Edit Long Video"
+        breadcrumbs={[
+          { title: "Long Videos", path: "/manage-longvideo" },
+          { title: "Edit Video" },
+        ]}
+      />
 
+      <FormCard>
       <div
         style={{
-          maxWidth: "80vw",
-          margin: "auto",
-          padding: "20px",
           display: "flex",
           gap: "20px",
         }}
@@ -320,6 +354,24 @@ function EditLongVideos() {
               <TextArea rows={4} />
             </Form.Item>
 
+            <Form.Item
+              label="Video Category"
+              name="videoCategory"
+            >
+              <Select placeholder="Select video category">
+                {videoCategories.map((category) => {
+                  const categoryId = typeof category._id === 'object' && category._id?.$oid 
+                    ? category._id.$oid 
+                    : category._id;
+                  return (
+                    <Option key={categoryId} value={categoryId}>
+                      {category.category_name}
+                    </Option>
+                  );
+                })}
+              </Select>
+            </Form.Item>
+
             {/* <Form.Item
               label="Category"
               name="category"
@@ -370,6 +422,7 @@ function EditLongVideos() {
           </Form>
         </Card>
       </div>
+      </FormCard>
     </div>
   );
 }

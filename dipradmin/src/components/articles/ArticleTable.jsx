@@ -1,15 +1,10 @@
 import React, { useEffect, useState } from "react";
 import {
-  Table,
-  Button,
   Image,
   Popconfirm,
   message,
   Modal,
-  Typography,
-  Input,
   Space,
-  Tag,
   Descriptions,
 } from "antd";
 import {
@@ -18,16 +13,13 @@ import {
   approveNews,
   getHistoryById, // ✅ Import history API
 } from "../../service/Article/ArticleService";
-import {
-  EyeOutlined,
-  EditOutlined,
-  DeleteOutlined,
-  SearchOutlined,
-  CheckOutlined,
-} from "@ant-design/icons";
+import { getDistricts } from "../../service/districts/DistrictsApi";
+import { Eye, Pencil, Trash2, Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-
-const { Title, Text } = Typography;
+import DataTableShell from "../ui/DataTableShell";
+import SearchBar from "../ui/SearchBar";
+import StatusBadge from "../ui/StatusBadge";
+import { IconActionBtn } from "../ui/ui.styles";
 
 function ArticleTable() {
   const [articles, setArticles] = useState([]);
@@ -38,20 +30,34 @@ function ArticleTable() {
   const [selectedArticle, setSelectedArticle] = useState(null);
   const [searchText, setSearchText] = useState("");
   const [approving, setApproving] = useState(false);
+  const [districts, setDistricts] = useState([]);
   const navigate = useNavigate();
   const userRole = localStorage.getItem("role");
 
   useEffect(() => {
     fetchArticles();
+    fetchDistricts();
   }, []);
+
+  const fetchDistricts = async () => {
+    try {
+      const response = await getDistricts();
+      if (response?.success && response?.data?.districts && Array.isArray(response.data.districts)) {
+        setDistricts(response.data.districts);
+      }
+    } catch (error) {
+      console.error("Error fetching districts:", error);
+    }
+  };
 
   const fetchArticles = async () => {
     try {
-      const response = await getArticles();
-      // console.log("Article table response", response);
+      // Fast GET: /api/news-new/getNewsByNewsType/* (our backend, paginated)
+      const response = await getArticles(1, 50);
       if (response.success) {
-        setArticles(response.data);
-        setFilteredArticles(response.data);
+        const list = Array.isArray(response.data) ? response.data : [];
+        setArticles(list);
+        setFilteredArticles(list);
       } else {
         message.error("Failed to load articles");
       }
@@ -119,11 +125,11 @@ function ArticleTable() {
     }
   };
 
-  const handleSearch = (e) => {
-    const value = e.target.value.toLowerCase();
+  const handleSearch = (value) => {
     setSearchText(value);
+    const q = (value || "").toLowerCase();
     const filtered = articles.filter((article) =>
-      article.title.toLowerCase().includes(value)
+      article.title.toLowerCase().includes(q)
     );
     setFilteredArticles(filtered);
   };
@@ -154,23 +160,30 @@ function ArticleTable() {
       title: "Image",
       dataIndex: "newsImage",
       key: "newsImage",
-      render: (text) => <Image width={60} src={text} alt="Article" />,
+      width: 90,
+      render: (text) => (
+        <Image
+          width={56}
+          height={40}
+          src={text}
+          alt="Article"
+          style={{ objectFit: "cover", borderRadius: 6 }}
+        />
+      ),
     },
     {
       title: "Title",
       dataIndex: "title",
       key: "title",
+      width: 220,
       ellipsis: true,
-    },
-    {
-      title: "Category",
-      dataIndex: ["category", "name"],
-      key: "category",
     },
     {
       title: "Magazine types",
       dataIndex: "magazineType",
       key: "magazineType",
+      width: 150,
+      ellipsis: true,
       render: (text) => {
         if (text === "magazine") {
           return "Vartha janapada";
@@ -184,6 +197,8 @@ function ArticleTable() {
       title: "News type",
       dataIndex: "newsType",
       key: "newsType",
+      width: 120,
+      ellipsis: true,
       render: (text) => {
         if (text === "specialnews") {
           return "Special news";
@@ -195,85 +210,91 @@ function ArticleTable() {
         return text || "N/A";
       },
     },
-    // {
-    //   title: "Description",
-    //   dataIndex: "description",
-    //   key: "description",
-    //   ellipsis: true,
-    // },
     {
       title: "Author",
       dataIndex: "author",
       key: "author",
+      width: 120,
+      ellipsis: true,
+    },
+    {
+      title: "District",
+      dataIndex: "district",
+      key: "district",
+      width: 120,
+      ellipsis: true,
+      render: (district, record) => {
+        // Try to find district by ID first
+        if (district) {
+          const districtId = typeof district === 'object' && district?.$oid 
+            ? district.$oid 
+            : district;
+          const districtObj = districts.find((d) => {
+            const dId = typeof d._id === 'object' && d._id?.$oid ? d._id.$oid : d._id;
+            return dId === districtId;
+          });
+          if (districtObj) {
+            return districtObj.district_name || "N/A";
+          }
+        }
+        
+        // If district ID not found, try to find by district_slug
+        if (record.district_slug) {
+          const districtBySlug = districts.find((d) => d.district_slug === record.district_slug);
+          if (districtBySlug) {
+            return districtBySlug.district_name || "N/A";
+          }
+        }
+        
+        return "N/A";
+      },
     },
     {
       title: "Published Date",
       dataIndex: "publishedAt",
       key: "publishedAt",
+      width: 120,
       render: (text) => new Date(text).toLocaleDateString(),
-    },
-    // {
-    //   title: "Likes",
-    //   dataIndex: "total_Likes",
-    //   key: "total_Likes",
-    // },
-    // {
-    //   title: "Views",
-    //   dataIndex: "views",
-    //   key: "views",
-    // },
-    {
-      title: "Created By",
-      dataIndex: "createdBy",
-      key: "createdBy",
-      render: (_, record) => record.createdBy?.displayName,
     },
     {
       title: "Status",
       dataIndex: "status",
       key: "status",
+      width: 110,
       render: (status, record) => (
-        <div onClick={(e) => e.stopPropagation()}>
-          <Tag
-            color={status === "approved" ? "green" : "orange"}
-            style={{
-              cursor:
-                userRole === "admin" && status === "pending"
-                  ? "pointer"
-                  : "default",
-            }}
-            onClick={(e) => handleStatusClick(record, e)}
-          >
-            {status.toUpperCase()}
-            {userRole === "admin" && status === "pending" && <CheckOutlined />}
-          </Tag>
+        <div
+          onClick={(e) => {
+            e.stopPropagation();
+            handleStatusClick(record, e);
+          }}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
+            cursor:
+              userRole === "admin" && status === "pending"
+                ? "pointer"
+                : "default",
+          }}
+        >
+          <StatusBadge status={status} />
+          {userRole === "admin" && status === "pending" && <Check size={14} />}
         </div>
       ),
     },
     {
       title: "Actions",
       key: "actions",
+      width: 140,
+      fixed: "right",
       render: (_, record) => (
-        <Space>
-          <Button
-            type="default"
-            icon={<EyeOutlined />}
-            onClick={() => handleView(record)}
-          />
-          <Button
-            type="primary"
-            icon={<EditOutlined />}
-            onClick={() => handleEdit(record._id)}
-          />
-          {/* <Popconfirm
-            title="Are you sure to delete this article?"
-            onConfirm={() => handleDelete(record._id)}
-            okText="Yes"
-            cancelText="No"
-          >
-            <Button danger icon={<DeleteOutlined />} />
-          </Popconfirm> */}
-
+        <Space size={4}>
+          <IconActionBtn type="button" title="View" onClick={() => handleView(record)}>
+            <Eye size={16} />
+          </IconActionBtn>
+          <IconActionBtn type="button" title="Edit" onClick={() => handleEdit(record._id)}>
+            <Pencil size={16} />
+          </IconActionBtn>
           {(userRole === "admin" ||
             (userRole === "moderator" &&
               record.createdBy?._id === localStorage.getItem("userId"))) && (
@@ -283,7 +304,9 @@ function ArticleTable() {
               okText="Yes"
               cancelText="No"
             >
-              <Button danger icon={<DeleteOutlined />} />
+              <IconActionBtn type="button" title="Delete" $danger>
+                <Trash2 size={16} />
+              </IconActionBtn>
             </Popconfirm>
           )}
         </Space>
@@ -292,26 +315,23 @@ function ArticleTable() {
   ];
 
   return (
-    <>
-      <Space
-        style={{ display: "flex", justifyContent: "right", marginBottom: 16 }}
-      >
-        <Input
-          placeholder="Search by Title"
-          value={searchText}
-          onChange={handleSearch}
-          prefix={<SearchOutlined />}
-          allowClear
-          style={{ width: 250 }}
-        />
-      </Space>
-
-      <Table
+    <div style={{ width: "100%", maxWidth: "100%", minWidth: 0 }}>
+      <DataTableShell
+        toolbar={
+          <SearchBar
+            placeholder="Search by Title"
+            value={searchText}
+            onChange={handleSearch}
+            style={{ marginLeft: "auto" }}
+          />
+        }
         dataSource={filteredArticles}
         columns={columns}
         loading={loading}
         rowKey="_id"
         pagination={{ pageSize: 10 }}
+        scroll={{ x: 1200 }}
+        emptyTitle="No articles found"
       />
 
       {/* Article View Modal */}
@@ -367,13 +387,7 @@ function ArticleTable() {
                 {selectedArticle.views || 0}
               </Descriptions.Item> */}
               <Descriptions.Item label="Status">
-                <Tag
-                  color={
-                    selectedArticle.status === "approved" ? "green" : "orange"
-                  }
-                >
-                  {selectedArticle.status.toUpperCase()}
-                </Tag>
+                <StatusBadge status={selectedArticle.status} />
               </Descriptions.Item>
               <Descriptions.Item label="Created By">
                 {selectedArticle.createdBy?.displayName || "N/A"}
@@ -440,13 +454,7 @@ function ArticleTable() {
           👍 {selectedArticle.total_Likes || 0} &nbsp;&nbsp;&nbsp; 👀 {selectedArticle.views || 0}
         </Descriptions.Item> */}
               <Descriptions.Item label="Status">
-                <Tag
-                  color={
-                    selectedArticle.status === "approved" ? "green" : "orange"
-                  }
-                >
-                  {selectedArticle.status.toUpperCase()}
-                </Tag>
+                <StatusBadge status={selectedArticle.status} />
               </Descriptions.Item>
               <Descriptions.Item label="Created By">
                 {selectedArticle.createdBy?.displayName || "N/A"}
@@ -468,7 +476,7 @@ function ArticleTable() {
           </>
         )}
       </Modal>
-    </>
+    </div>
   );
 }
 

@@ -5,9 +5,6 @@ import {
   Route,
   Navigate,
 } from "react-router-dom";
-import { ThemeProvider } from "styled-components";
-import { theme } from "./styles/theme/theme";
-import { GlobalStyles } from "./styles/global/GlobalStyles";
 import BaseLayout from "./components/layout/BaseLayout";
 import DashboardPage from "./screens/dashboard/DashboardPage";
 import ManageUsers from "./screens/manageusers/ManageUsers";
@@ -44,6 +41,7 @@ import AddBannerPage from "./screens/banners/AddBanner.jsx";
 import EditBannerPage from "./screens/banners/EditBanner.jsx";
 import PhtotosPage from "./screens/photos/Photos.jsx";
 import AddPhotos from "./screens/photos/Addphotos.jsx";
+import EditPhotos from "./screens/photos/EditPhotos.jsx";
 import StaticPage from "./screens/static/Static.jsx";
 import AddStaticPage from "./screens/static/addStatic.jsx";
 import AddCategory from "./screens/category/AddCategory.jsx";
@@ -52,6 +50,19 @@ import AddLatestNotification from "./screens/latestnotifications/AddlatestNotifi
 import ServiceNotification from "./screens/servicenotification/ServiceNotification.jsx";
 import AddNotication from "./components/services-notification/modules/addnotification/AddNotication.jsx";
 import UpdateNotication from "./components/services-notification/modules/updatenotification/UpdateNotication.jsx";
+import AddVideoCategory from "./screens/videoCategory/AddVideoCategory.jsx";
+import EditVideoCategory from "./screens/videoCategory/EditVideoCategory.jsx";
+import VideoCategoryPage from "./screens/videoCategory/VideoCategoryPage.jsx";
+import AddPhotoCategory from "./screens/photoCategory/AddPhotoCategory.jsx";
+import EditPhotoCategory from "./screens/photoCategory/EditPhotoCategory.jsx";
+import PhotoCategoryPage from "./screens/photoCategory/PhotoCategoryPage.jsx";
+import AddDistrict from "./screens/districts/AddDistrict.jsx";
+import EditDistrict from "./screens/districts/EditDistrict.jsx";
+import DistrictsPage from "./screens/districts/DistrictsPage.jsx";
+import LiveTvPage from "./screens/liveTv/LiveTvPage.jsx";
+import KarnatakaDiprIntegrationPage from "./screens/settings/KarnatakaDiprIntegrationPage.jsx";
+import KarnatakaNewsPage from "./screens/karnatakaNews/KarnatakaNewsPage.jsx";
+import AddKarnatakaNewsPage from "./screens/karnatakaNews/AddKarnatakaNewsPage.jsx";
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -77,8 +88,6 @@ function App() {
   };
 
   return (
-    <ThemeProvider theme={theme}>
-      <GlobalStyles />
       <Router>
         <Routes>
           {/* Redirect root path to /login */}
@@ -125,6 +134,38 @@ function App() {
               element={
                 <PrivateRoute>
                   <AddArticlePage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/karnataka-public-news"
+              element={
+                <PrivateRoute>
+                  <KarnatakaNewsPage level="district" />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/karnataka-public-news/create"
+              element={
+                <PrivateRoute>
+                  <AddKarnatakaNewsPage level="district" />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/karnataka-state-news"
+              element={
+                <PrivateRoute>
+                  <KarnatakaNewsPage level="state" />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/karnataka-state-news/create"
+              element={
+                <PrivateRoute>
+                  <AddKarnatakaNewsPage level="state" />
                 </PrivateRoute>
               }
             />
@@ -352,6 +393,14 @@ function App() {
               }
             />
             <Route
+              path="/photos/edit/:photoId"
+              element={
+                <PrivateRoute>
+                  <EditPhotos />
+                </PrivateRoute>
+              }
+            />
+            <Route
               path="/magazine2-history/:magazineId"
               element={
                 <PrivateRoute>
@@ -436,6 +485,99 @@ function App() {
                 </PrivateRoute>
               }
             />
+
+            <Route
+              path="/video-categories"
+              element={
+                <PrivateRoute>
+                  <VideoCategoryPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/video-category/add"
+              element={
+                <PrivateRoute>
+                  <AddVideoCategory />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/video-category/edit/:categoryId"
+              element={
+                <PrivateRoute>
+                  <EditVideoCategory />
+                </PrivateRoute>
+              }
+            />
+
+            <Route
+              path="/photo-categories"
+              element={
+                <PrivateRoute>
+                  <PhotoCategoryPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/photo-category/add"
+              element={
+                <PrivateRoute>
+                  <AddPhotoCategory />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/photo-category/edit/:categoryId"
+              element={
+                <PrivateRoute>
+                  <EditPhotoCategory />
+                </PrivateRoute>
+              }
+            />
+
+            <Route
+              path="/districts"
+              element={
+                <PrivateRoute>
+                  <DistrictsPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/districts/add"
+              element={
+                <PrivateRoute>
+                  <AddDistrict />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/districts/edit/:districtId"
+              element={
+                <PrivateRoute>
+                  <EditDistrict />
+                </PrivateRoute>
+              }
+            />
+
+            <Route
+              path="/live-tv"
+              element={
+                <PrivateRoute>
+                  <LiveTvPage />
+                </PrivateRoute>
+              }
+            />
+
+            <Route
+              path="/settings/karnataka-dipr-integration"
+              element={
+                <PrivateRoute>
+                  <KarnatakaDiprIntegrationPage />
+                </PrivateRoute>
+              }
+            />
           </Route>
           
           
@@ -443,7 +585,6 @@ function App() {
           
         </Routes>
       </Router>
-    </ThemeProvider>
   );
 }
 
